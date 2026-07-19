@@ -1,0 +1,27 @@
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime
+from sqlalchemy.sql import func
+from app.database.connection import Base
+class Business(Base):  #PostgreSQL:CREATE TABLE businesses (...)
+    __tablename__ = "businesses"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False)
+    category = Column(String(100))
+    website = Column(String(255))
+    phone = Column(String(50))
+    email = Column(String(255))
+    address = Column(Text)
+    rating = Column(Float)
+    reviews = Column(Integer)
+    website_summary = Column(Text)
+    email = Column(String(255))
+    website_summary = Column(Text)
+    linkedin = Column(String(255))
+    facebook = Column(String(255))
+    instagram = Column(String(255))
+    email_status = Column(String(50))
+    email_sent_at = Column(DateTime)
+    ai_email = Column(Text)
+    contact_person = Column(String(255))
+    industry = Column(String(255))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    google_maps_url = Column(Text, nullable=True)

@@ -1,0 +1,1 @@
+from .business import Business  #This ensures SQLAlchemy knows about the model.
