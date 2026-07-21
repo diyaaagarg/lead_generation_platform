@@ -282,6 +282,7 @@ from app.scraper.parser import parse_business_card
 import re
 from app.database.connection import SessionLocal
 from app.services.business_service import save_business
+from app.scraper.website_scraper import WebsiteScraper
 
 
 class GoogleMapsScraper:
@@ -336,25 +337,21 @@ class GoogleMapsScraper:
         print("Search completed.")
 
     def get_business_cards(self):
-
-        cards = self.page.locator("div.Nv2PK")
-
+        feed = self.page.locator('div[role="feed"]')
+        feed.wait_for(timeout=30000)
+        cards = feed.locator('a[href*="/place/"]')
         print(f"Businesses found: {cards.count()}")
-
         return cards
-    def open_business(self, index):
-
-        cards = self.page.locator("div.Nv2PK")
-
-        card = cards.nth(index)
-
-        print("Opening:", card.inner_text().split("\n")[0])
-
-        card.click()
-
-        self.page.wait_for_timeout(5000)
-
-        print("Business page opened.")
+    def open_business(self, card):
+        try:
+            name = card.inner_text().split("\n")[0]
+            print(f"\nOpening: {name}")
+            card.click()
+            self.page.wait_for_timeout(5000)
+            return True
+        except Exception as e:
+            print(e)
+            return False
     def extract_business_details(self):
         print("\nExtracting details...\n")
         # ---------- Name ----------
@@ -373,7 +370,6 @@ class GoogleMapsScraper:
         reviews = ""
 
         spans = self.page.locator("span").all_inner_texts()
-
         for text in spans:
             text = text.strip()
 
@@ -411,10 +407,27 @@ class GoogleMapsScraper:
                 phone = aria.replace("Phone:", "").strip()
                 break
         # ---------- Website ----------
+        # try:
+        #      website = self.page.locator('a[data-item-id="authority"]').first.get_attribute("href")
+        # except:
+        #     website = ""
+        website = ""
         try:
-            website = self.page.get_by_label(
-                re.compile("Website")
-            ).inner_text()
+            # website_locator = self.page.locator('a[data-item-id="authority"]').first
+            # href = website_locator.get_attribute("href")
+            # if href:
+            #     website = href
+            # else:
+            #     website = website_locator.inner_text().strip()
+            #     if website and not website.startswith("http"):
+            #         website = "https://" + website
+            links = self.page.locator("a").all()
+            for link in links:
+                href = link.get_attribute("href")
+                if href and href.startswith("http"):
+                    if "google." not in href and "maps" not in href:
+                        website = href
+                        break
         except:
             website = ""
         # ---------- Google Maps URL ----------
@@ -439,27 +452,39 @@ class GoogleMapsScraper:
             "website": website,
             "url": url,
         }
-
-    def print_first_five_businesses(self):
-
+    def collect_business_urls(self, limit=5):
         cards = self.get_business_cards()
-
-        total = min(cards.count(), 5)
-
-        print(f"\nFound {total} businesses\n")
-
+        urls = []
+        total = min(cards.count(), limit)
+        print(f"\nCollecting {total} business URLs...")
         for i in range(total):
-
-            print("=" * 60)
-
+            cards = self.get_business_cards()
             card = cards.nth(i)
-
+            card.scroll_into_view_if_needed()
+            card.click()
+            self.page.wait_for_selector("h1.DUwDvf", timeout=30000)
+            self.page.wait_for_timeout(2000)
+            urls.append(self.page.url)
+            print(f"{i+1}. {self.page.url}")
+        return urls
+    def open_business_url(self, url):
+        self.page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=60000
+        )
+        self.page.wait_for_selector("h1.DUwDvf", timeout=30000)
+        self.page.wait_for_timeout(2000)
+    def print_first_five_businesses(self):
+        cards = self.get_business_cards()
+        total = min(cards.count(), 5)
+        print(f"\nFound {total} businesses\n")
+        for i in range(total):
+            print("=" * 60)
+            card = cards.nth(i)
             text = card.inner_text()
-
             business = parse_business_card(text)
-
-            print(business)
-
+            print(business)                
             print("=" * 60)
 
     def close(self):
@@ -467,41 +492,73 @@ class GoogleMapsScraper:
 
 
 def main():
-
     print("Step 1")
-
     scraper = GoogleMapsScraper()
-
     print("Step 2")
-
     scraper.start()
-
     print("Step 3")
-
     scraper.open_google_maps()
-
     print("Step 4")
-
     scraper.search("restaurants bhopal")
 
-    print("Step 5")
+    # print("Step 5")
+    # db = SessionLocal() 
+    # scraper.print_first_five_businesses()
+    # cards = scraper.get_business_cards()
+    # total = min(cards.count(), 5)
+    # for i in range(total):
+    #     print(f"\nBusiness {i+1}/{total}")
+    #     cards = scraper.get_business_cards()
+    #     card = cards.nth(i)
+    #     if scraper.open_business(card):
+    #         data = scraper.extract_business_details()
+    #         from app.scraper.website_scraper import WebsiteScraper
 
-    scraper.print_first_five_businesses()
-    scraper.open_business(0)
-
-    scraper.extract_business_details()
+    #         if data["website"]:
+    #             print("Scraping website...")
+    #             ws = WebsiteScraper(data["website"])
+    #             website_data = ws.scrape()
+    #             if website_data:
+    #                 data.update(website_data)
+    #         else:
+    #             print("No website found.")
+    #             data.update({
+    #                 "email": "",
+    #                 "website_summary": "",
+    #                 "linkedin": "",
+    #                 "facebook": "",
+    #                 "instagram": ""
+    #             })
+    #         save_business(db, data)
+    #         print("Saved.\n")
+    #         scraper.page.go_back()
+    #         scraper.page.wait_for_timeout(5000)
+    # db.close()
+    # print("Saved to PostgreSQL.")
+    # print("Step 6")
+    # input("Press Enter...")
+    # scraper.close()
     db = SessionLocal()
-    data = scraper.extract_business_details()
-    save_business(db, data)
-    db.close()
-    print("Saved to PostgreSQL.")
+    try:
+        urls = scraper.collect_business_urls(limit=5)
+        print("\nCollected URLs:", len(urls))
+        for i, url in enumerate(urls):
+            print(f"\nBusiness {i+1}")
+            scraper.open_business_url(url)
+            data = scraper.extract_business_details()
+            if data["website"]:
+                print("Scraping Website...")
+                ws = WebsiteScraper(data["website"])
+                website_data = ws.scrape()
+                if website_data:
+                    data.update(website_data)
+            else:
+                print("No website found.")
+            save_business(db, data)
+            print("Saved.")
 
-    print("Step 6")
-
-    input("Press Enter...")
-
-    scraper.close()
-
-
+    finally:
+        db.close()
+        scraper.close()
 if __name__ == "__main__":
     main()
