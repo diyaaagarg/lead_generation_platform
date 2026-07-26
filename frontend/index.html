@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadFlow AI - Lead Generation & Outreach Platform</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>LeadFlow <span>AI</span></h2>
+                    <p>Outreach Engine</p>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="overview">
+                    <i class="fa-solid fa-chart-pie"></i> Overview & Metrics
+                </button>
+                <button class="nav-item" data-tab="scraper">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Autopilot
+                </button>
+                <button class="nav-item" data-tab="leads">
+                    <i class="fa-solid fa-address-book"></i> Business Directory
+                </button>
+                <button class="nav-item" data-tab="campaigns">
+                    <i class="fa-solid fa-paper-plane"></i> AI Campaigns
+                </button>
+                <button class="nav-item" data-tab="settings">
+                    <i class="fa-solid fa-sliders"></i> SMTP Settings
+                </button>
+            </nav>
+
+            <div class="system-status">
+                <div class="status-indicator online"></div>
+                <div class="status-info">
+                    <span class="status-title">System Status</span>
+                    <span class="status-detail">FastAPI Engine Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1 id="page-title">Overview Dashboard</h1>
+                    <p id="page-subtitle">Real-time business discovery, AI enrichment & outreach metrics</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-demo" onclick="seedDemoLeads()">
+                        <i class="fa-solid fa-flask"></i> Load Demo Leads
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadDashboardStats()">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                    </button>
+                    <button class="btn btn-primary" onclick="switchTab('scraper')">
+                        <i class="fa-solid fa-rocket"></i> Launch Autopilot
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB 1: OVERVIEW -->
+            <section id="tab-overview" class="tab-content active">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon blue"><i class="fa-solid fa-building"></i></div>
+                        <div class="metric-data">
+                            <span class="metric-value" id="stat-total-leads">0</span>
+                            <span class="metric-label">Discovered Leads</span>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon purple"><i class="fa-solid fa-globe"></i></div>
+                        <div class="metric-data">
+                            <span class="metric-value" id="stat-scraped-leads">0</span>
+                            <span class="metric-label">Websites Analyzed</span>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon orange"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <div class="metric-data">
+                            <span class="metric-value" id="stat-emails-generated">0</span>
+                            <span class="metric-label">AI Emails Drafted</span>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon green"><i class="fa-solid fa-paper-plane"></i></div>
+                        <div class="metric-data">
+                            <span class="metric-value" id="stat-emails-sent">0</span>
+                            <span class="metric-label">Emails Dispatched</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts & Analytics Section -->
+                <div class="charts-grid margin-bottom-lg">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-chart-column"></i> Lead Category Distribution</h3>
+                        </div>
+                        <div class="panel-body">
+                            <div class="chart-container">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-chart-donut"></i> Campaign Delivery Status</h3>
+                        </div>
+                        <div class="panel-body">
+                            <div class="chart-container">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Recent Activity Stream -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-list-check"></i> System Audit Stream</h3>
+                            <span class="badge" id="activity-count">0 Events</span>
+                        </div>
+                        <div class="panel-body">
+                            <div class="activity-feed" id="activity-feed">
+                                <div class="empty-state">Loading activity stream...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Discovery Launcher -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-rocket"></i> Fast Autopilot</h3>
+                        </div>
+                        <div class="panel-body">
+                            <form id="quick-scrape-form">
+                                <div class="form-group">
+                                    <label>Search Query (e.g., Restaurants in Bangalore)</label>
+                                    <input type="text" id="quick-query" placeholder="e.g. Restaurants in Bangalore" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Lead Count Limit</label>
+                                    <select id="quick-limit">
+                                        <option value="5" selected>5 Leads</option>
+                                        <option value="10">10 Leads</option>
+                                        <option value="20">20 Leads</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block" id="quick-scrape-btn">
+                                    <i class="fa-solid fa-bolt"></i> Run 1-Click Autopilot
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: AUTOPILOT PIPELINE -->
+            <section id="tab-scraper" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Autonomous Lead Generation & Outreach Pipeline</h3>
+                    </div>
+                    <div class="panel-body">
+                        <p class="section-desc margin-bottom-md">Type any query (e.g. <code>Restaurants in Bangalore</code>). The platform will automatically scrape businesses, extract contact emails, draft personalized Gemini AI emails, and dispatch outreach via SMTP!</p>
+                        
+                        <form id="full-scrape-form">
+                            <div class="form-row">
+                                <div class="form-group col-8">
+                                    <label>Target Search Query</label>
+                                    <input type="text" id="full-query" placeholder="e.g. Restaurants in Bangalore" value="Restaurants in Bangalore" required>
+                                </div>
+                                <div class="form-group col-4">
+                                    <label>Max Leads to Process</label>
+                                    <input type="number" id="full-limit" value="5" min="1" max="50">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-checkbox col-6">
+                                    <input type="checkbox" id="auto-ai-check" checked>
+                                    <label for="auto-ai-check"><strong>Auto AI Generation</strong> (Draft cold emails using Gemini 2.5 Flash)</label>
+                                </div>
+                                <div class="form-checkbox col-6">
+                                    <input type="checkbox" id="auto-send-check" checked>
+                                    <label for="auto-send-check"><strong>Auto Dispatch Outreach</strong> (Send emails immediately via SMTP)</label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" id="full-scrape-btn" style="padding: 14px 24px; font-size: 15px;">
+                                <i class="fa-solid fa-circle-play"></i> Launch 1-Click Autopilot Pipeline
+                            </button>
+                        </form>
+
+                        <div class="progress-box hidden" id="scrape-progress-box">
+                            <div class="progress-status">
+                                <span class="spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                                <span id="progress-text">Running 1-Click Autopilot: Scraping leads -> Extracting Emails -> Generating AI Copy -> Sending Outreach...</span>
+                            </div>
+                        </div>
+
+                        <div id="scrape-results-container" class="margin-top-lg"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: BUSINESS DIRECTORY -->
+            <section id="tab-leads" class="tab-content">
+                <div class="filter-bar">
+                    <div class="search-input">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="lead-search-input" placeholder="Search by name, email, category, city..." onkeyup="filterLeads()">
+                    </div>
+                    <div class="filter-group">
+                        <select id="lead-status-filter" onchange="filterLeads()">
+                            <option value="">All Email Statuses</option>
+                            <option value="Pending">Pending Outreach</option>
+                            <option value="Sent">Sent</option>
+                            <option value="Failed">Failed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Company Name</th>
+                                        <th>Category</th>
+                                        <th>Contact & Email</th>
+                                        <th>Rating</th>
+                                        <th>Tech & Social</th>
+                                        <th>Outreach Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leads-table-body">
+                                    <tr><td colspan="7" class="text-center">Loading lead directory...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: AI CAMPAIGNS -->
+            <section id="tab-campaigns" class="tab-content">
+                <div class="panel margin-bottom-lg">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-paper-plane"></i> Automated Cold Outreach Hub</h3>
+                        <button class="btn btn-success" onclick="sendBatchEmails()">
+                            <i class="fa-solid fa-paper-plane"></i> Send Batch Outreach to All Pending
+                        </button>
+                    </div>
+                    <div class="panel-body">
+                        <p class="section-desc">Generate and dispatch AI cold outreach emails tailored to each lead's website analysis and industry pain points.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Outreach Campaign History</h3>
+                    </div>
+                    <div class="panel-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Campaign ID</th>
+                                        <th>Lead ID</th>
+                                        <th>Email Subject</th>
+                                        <th>Status</th>
+                                        <th>Sent Timestamp</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="campaigns-table-body">
+                                    <tr><td colspan="5" class="text-center">Loading campaign logs...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: SETTINGS -->
+            <section id="tab-settings" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-sliders"></i> SMTP Credentials & Daily Rate Limits</h3>
+                    </div>
+                    <div class="panel-body">
+                        <form id="settings-form">
+                            <div class="form-row">
+                                <div class="form-group col-8">
+                                    <label>SMTP Host Server</label>
+                                    <input type="text" id="smtp_server" placeholder="e.g. smtp.gmail.com">
+                                </div>
+                                <div class="form-group col-4">
+                                    <label>SMTP Port</label>
+                                    <input type="number" id="smtp_port" value="587">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-6">
+                                    <label>SMTP Username / Email</label>
+                                    <input type="text" id="smtp_username" placeholder="user@domain.com">
+                                </div>
+                                <div class="form-group col-6">
+                                    <label>SMTP Password / App Password</label>
+                                    <input type="password" id="smtp_password" placeholder="••••••••••••">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-6">
+                                    <label>Sender Display Name</label>
+                                    <input type="text" id="sender_name" placeholder="Outreach Team">
+                                </div>
+                                <div class="form-group col-6">
+                                    <label>Daily Email Limit</label>
+                                    <input type="number" id="daily_email_limit" value="100">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Email Signature</label>
+                                <textarea id="email_signature" rows="3" placeholder="Best regards,&#10;Sales Operations&#10;LeadFlow AI"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> Save SMTP Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: AI Email Preview & Editor -->
+    <div class="modal-overlay hidden" id="email-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-business-name">AI Email Preview</h3>
+                <button class="close-btn" onclick="closeEmailModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal-business-id">
+                <div class="form-group">
+                    <label>Recipient Email Address</label>
+                    <input type="text" id="modal-recipient-email" placeholder="email@company.com">
+                </div>
+                <div class="form-group">
+                    <label>Personalized AI Outreach Body (Gemini 2.5 Flash)</label>
+                    <textarea id="modal-email-body" rows="10"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="generateAIEmailForModal()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Regenerate AI Copy
+                </button>
+                <button class="btn btn-success" onclick="sendModalEmail()">
+                    <i class="fa-solid fa-paper-plane"></i> Send Email Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Lead Details Inspector -->
+    <div class="modal-overlay hidden" id="lead-detail-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="detail-modal-title">Business Lead Details</h3>
+                <button class="close-btn" onclick="closeLeadDetailModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="detail-modal-content">
+                    Loading details...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeLeadDetailModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

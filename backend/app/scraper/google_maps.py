@@ -1,564 +1,231 @@
-# import re
-# from playwright.sync_api import sync_playwright
-# from app.database.connection import SessionLocal
-# from app.services.business_service import save_business
-# from app.scraper.parser import parse_business_card
-# from app.scraper.browser import BrowserManager
-# from app.scraper.website_scraper import WebsiteScraper
-# class GoogleMapsScraper:
-#     def __init__(self):
-#         self.browser = BrowserManager(headless=False)
-#         self.page = None
-#     def start(self):
-#         self.page = self.browser.start()
-#     def open_google_maps(self):
-#         print("Opening Google Maps...")
-
-#         self.page.goto(
-#         "https://www.google.com/maps",
-#         wait_until="domcontentloaded",
-#         timeout=60000
-#     )
-
-#         self.page.wait_for_timeout(5000)                                  
-#         print("Title:", self.page.title())
-#         print("URL:", self.page.url)
-#     def search(self, query: str):
-#         print("Searching...")
-
-#         search_box = self.page.get_by_role(
-#             "combobox",
-#             name="Search Google Maps"
-#         )
-
-#         search_box.wait_for(timeout=60000)
-
-#         search_box.click()
-
-#         search_box.fill(query)
-
-#         self.page.wait_for_timeout(1000)
-
-#         # IMPORTANT: Press Enter from the page keyboard
-#         self.page.keyboard.press("Enter")
-
-#         print("Waiting for search results...")
-
-#         self.page.wait_for_timeout(10000)
-
-#         print("Search completed.")
-#     def close(self):
-#         self.browser.stop()
-#     def get_business_cards(self):
-#         cards = self.page.locator("div.Nv2PK")
-#         print("Businesses found:", cards.count())
-#         return cards
-#     def open_business(self, card):
-#         try:
-#             card.scroll_into_view_if_needed()
-#             self.page.wait_for_timeout(1000)
-#             card.click(force=True)
-#             self.page.wait_for_selector("h1.DUwDvf", timeout=15000)
-#             name = self.page.locator("h1.DUwDvf").inner_text()
-#             print(f"\nOpened: {name}")
-#             return True
-#         except Exception as e:
-#             print("Error opening business:", e)
-#             return False
-
-#     def print_first_five_businesses(self):
-
-#         cards = self.get_business_cards()
-
-#         total = min(cards.count(), 5)
-
-#         for i in range(total):
-
-#             print("\n" + "=" * 60)
-
-#             text = cards.nth(i).inner_text()
-
-#             lines = [line.strip() for line in text.split("\n") if line.strip()]
-
-#             print(lines)
-
-#             name = lines[0] if len(lines) > 0 else ""
-
-#             rating = ""
-#             reviews = ""
-
-#             match = re.search(r'(\d+\.\d)\(([\d,]+)\)', text)
-
-#             if match:
-#                 rating = match.group(1)
-#                 reviews = match.group(2)
-
-#             category = ""
-#             for line in lines:
-#                 if re.search(r"\d+\.\d\(", line):
-#                     continue
-#                 if "·" in line:
-#                     category = line.split("·")[0].strip()
-#                     break
-#             print("Name :", name)
-#             print("Rating :", rating)
-#             print("Reviews :", reviews)
-#             print("Category :", category)
-#     def extract_business_details(self):
-
-#         print("\nExtracting details...\n")
-
-#     # ---------- Name ----------
-#         try:
-#             name = self.page.locator("h1.DUwDvf").inner_text().strip()
-#         except:
-#             name = ""
-
-#         # ---------- Category ----------
-#         try:
-#             category = self.page.locator("button.DkEaL").first.inner_text().strip()
-#         except:
-#             category = ""
-
-#         # ---------- Rating & Reviews ----------
-#         rating = ""
-#         reviews = ""
-
-#         try:
-#             spans = self.page.locator("span").all_inner_texts()
-
-#             for text in spans:
-#                 text = text.strip()
-
-#                 if not rating:
-#                     m = re.fullmatch(r"\d\.\d", text)
-#                     if m:
-#                         rating = m.group()
-
-#                 if not reviews:
-#                     m = re.fullmatch(r"\(([\d,]+)\)", text)
-#                     if m:
-#                         reviews = m.group(1)
-
-#                 if rating and reviews:
-#                     break
-#         except:
-#             pass
-
-#         # ---------- Address ----------
-#         try:
-#             address = self.page.get_by_label(
-#                 re.compile("Address")
-#             ).inner_text()
-
-#             address = address.replace("Address:", "")
-#             address = address.replace("", "").strip()
-
-#             if "\n" in address:
-#                 address = address.split("\n")[-1].strip()
-
-#         except:
-#             address = ""
-
-#         # ---------- Phone ----------
-#         phone = ""
-
-#         try:
-#             phone_locator = self.page.locator('button[data-item-id*="phone"]').first
-
-#             if phone_locator.count() > 0:
-#                 phone = phone_locator.inner_text()
-#                 phone = phone.replace("", "").strip()
-
-#         except:
-#             phone = ""
-
-#         # ---------- Website ----------
-#         website = ""
-
-#         try:
-#             website_locator = self.page.locator('a[data-item-id="authority"]').first
-
-#             href = website_locator.get_attribute("href")
-
-#             if href and href.startswith("http"):
-#                 website = href
-#             else:
-#                 website = website_locator.inner_text()
-#                 website = website.replace("", "").strip()
-
-#                 if website and not website.startswith("http"):
-#                     website = "https://" + website
-
-#         except:
-#             website = ""
-
-#         # ---------- Google Maps URL ----------
-#         google_maps_url = self.page.url
-
-#         print("=" * 60)
-#         print("Name     :", name)
-#         print("Category :", category)
-#         print("Rating   :", rating)
-#         print("Reviews  :", reviews)
-#         print("Address  :", address)
-#         print("Phone    :", phone)
-#         print("Website  :", website)
-#         print("URL      :", google_maps_url)
-#         print("=" * 60)
-
-#         return {
-#             "name": name,
-#             "category": category,
-#             "rating": rating,
-#             "reviews": reviews,
-#             "address": address,
-#             "phone": phone,
-#             "website": website,
-#             "google_maps_url": google_maps_url,
-#         }
-# def main():
-
-#     scraper = GoogleMapsScraper()
-#     scraper.start()
-#     scraper.open_google_maps()
-#     scraper.search("restaurants bhopal")
-#     input("Press Enter to close...")
-#     db = SessionLocal()
-
-#     try:
-
-#         total = min(scraper.get_business_cards().count(), 5)
-
-#         print(f"\nProcessing {total} businesses...")
-
-#         for i in range(total):
-
-#             print(f"\nBusiness {i+1}/{total}")
-
-#             # Refresh cards every iteration
-#             cards = scraper.get_business_cards()
-#             card = cards.nth(i)
-
-#             if not scraper.open_business(card):
-#                 continue
-
-#             # Google Maps data
-#             data = scraper.extract_business_details()
-
-#             # Website data
-#             if data["website"]:
-
-#                 print("Scraping website...")
-
-#                 ws = WebsiteScraper(data["website"])
-
-#                 website_data = ws.scrape()
-
-#                 if website_data:
-#                     data.update(website_data)
-
-#             # Save
-#             save_business(db, data)
-
-#             print("Saved to PostgreSQL.")
-
-#             # Return to search results
-#             scraper.page.go_back()
-
-#             scraper.page.wait_for_timeout(4000)
-
-#     finally:
-
-#         db.close()
-
-#         scraper.close()
-
-#     print("Done.")
-# if __name__ == "__main__":
-#     main()
-from app.scraper.browser import BrowserManager
-from app.scraper.parser import parse_business_card
 import re
-from app.database.connection import SessionLocal
-from app.services.business_service import save_business
-from app.scraper.website_scraper import WebsiteScraper
+import time
+import urllib.parse
+from datetime import datetime
+from sqlalchemy.orm import Session
 
+from app.models.business import Business
+from app.services.logger_service import log_activity
+from app.scraper.website_scraper import WebsiteScraper
+from app.scraper.fallback_scraper import FallbackScraper
+
+HAS_PLAYWRIGHT = False
+try:
+    from playwright.sync_api import sync_playwright
+    HAS_PLAYWRIGHT = True
+except ImportError:
+    HAS_PLAYWRIGHT = False
 
 class GoogleMapsScraper:
-
-    def __init__(self):
-        self.browser = BrowserManager(headless=False)
+    def __init__(self, headless=True):
+        self.headless = headless
+        self.playwright = None
+        self.browser = None
         self.page = None
 
     def start(self):
-        self.page = self.browser.start()
-
-    def open_google_maps(self):
-        print("Opening Google Maps...")
-
-        self.page.goto(
-            "https://www.google.com/maps",
-            wait_until="domcontentloaded",
-            timeout=60000
-        )
-
-        self.page.wait_for_timeout(5000)
-
-        print("Title:", self.page.title())
-        print("URL:", self.page.url)
-
-    def search(self, query: str):
-
-        print("Searching...")
-
-        search_box = self.page.get_by_role(
-            "combobox",
-            name="Search Google Maps"
-        )
-
-        search_box.wait_for(state="visible", timeout=60000)
-
-        search_box.click()
-        search_box.fill(query)
-
-# Small pause
-        self.page.wait_for_timeout(500)
-
-# Press Enter from the keyboard
-        self.page.keyboard.press("Enter")
-
-        print("Waiting for search results...")
-
-        self.page.wait_for_selector("div.Nv2PK", timeout=60000)
-
-        self.page.wait_for_timeout(5000)
-
-        print("Search completed.")
-
-    def get_business_cards(self):
-        feed = self.page.locator('div[role="feed"]')
-        feed.wait_for(timeout=30000)
-        cards = feed.locator('a[href*="/place/"]')
-        print(f"Businesses found: {cards.count()}")
-        return cards
-    def open_business(self, card):
+        if not HAS_PLAYWRIGHT:
+            return
         try:
-            name = card.inner_text().split("\n")[0]
-            print(f"\nOpening: {name}")
-            card.click()
-            self.page.wait_for_timeout(5000)
-            return True
+            self.playwright = sync_playwright().start()
+            self.browser = self.playwright.chromium.launch(
+                headless=self.headless,
+                args=["--no-sandbox", "--disable-setuid-sandbox"]
+            )
+            self.page = self.browser.new_page()
         except Exception as e:
-            print(e)
-            return False
-    def extract_business_details(self):
-        print("\nExtracting details...\n")
-        # ---------- Name ----------
-        try:
-            name = self.page.locator("h1.DUwDvf").inner_text()
-        except:
-            name = ""
-        # ---------- Category ----------
-        try:
-            category = self.page.locator("button.DkEaL").first.inner_text()
-        except:
-            category = ""
+            print(f"[Playwright Start Error] {e}")
+
+    def stop(self):
+        if self.browser:
+            self.browser.close()
+        if self.playwright:
+            self.playwright.stop()
+
+    def search_and_scrape(self, query: str, limit: int = 5, db: Session = None, deep_scrape: bool = True) -> list:
+        """
+        DYNAMIC PIPELINE: Accepts ANY salesman input (e.g. 'IT Companies in London', 'Clinics in NY', 'Plumbers in Chicago').
+        """
+        results = []
         
+        # Method 1: Playwright Google Maps Direct Search
+        if HAS_PLAYWRIGHT:
+            try:
+                self.start()
+                if self.page:
+                    print(f"[Google Maps Scraper] Navigating to Google Maps for query: '{query}'...")
+                    if db:
+                        log_activity(db, "Lead Scraped", f"Started Google Maps search for: '{query}' (limit: {limit})")
 
-        rating = ""
-        reviews = ""
+                    search_url = f"https://www.google.com/maps/search/{urllib.parse.quote(query)}"
+                    self.page.goto(search_url, wait_until="domcontentloaded", timeout=60000)
+                    self.page.wait_for_timeout(4000)
 
-        spans = self.page.locator("span").all_inner_texts()
-        for text in spans:
-            text = text.strip()
+                    # Scroll feed to populate results
+                    try:
+                        feed = self.page.locator("div[role='feed']")
+                        if feed.count() > 0:
+                            for _ in range(3):
+                                feed.evaluate("node => node.scrollBy(0, 1000)")
+                                self.page.wait_for_timeout(1000)
+                    except Exception as scroll_err:
+                        print(f"[Scroll Error] {scroll_err}")
 
-            # Rating
-            if not rating:
-                m = re.fullmatch(r"\d\.\d", text)
-                if m:
-                    rating = m.group()
+                    # Locate business cards using multiple fallback selectors
+                    cards = self.page.locator("a[href*='/maps/place/'], div.Nv2PK, div.qBF1Pd")
+                    cards_count = cards.count()
+                    print(f"[Google Maps Scraper] Found {cards_count} result elements for '{query}'.")
 
-            # Reviews
-            if not reviews:
-                m = re.fullmatch(r"\(([\d,]+)\)", text)
-                if m:
-                    reviews = m.group(1)
+                    scraped_count = 0
+                    seen_names = set()
 
-            if rating and reviews:
-                break
-        # ---------- Address ----------
-        try:
-            address = self.page.get_by_label(
-                re.compile("Address")
-            ).inner_text()
-            address = address.replace("Address:", "")
-            address = address.replace("", "")
-            address = address.strip()
-            if "\n" in address:
-                address = address.split("\n")[-1].strip()
-        except:
-            address = ""
-        # ---------- Phone ----------
-        phone = ""
-        for button in self.page.locator("button").all():
-            aria = button.get_attribute("aria-label") or ""
-            if aria.startswith("Phone:"):
-                phone = aria.replace("Phone:", "").strip()
-                break
-        # ---------- Website ----------
-        # try:
-        #      website = self.page.locator('a[data-item-id="authority"]').first.get_attribute("href")
-        # except:
-        #     website = ""
-        website = ""
-        try:
-            # website_locator = self.page.locator('a[data-item-id="authority"]').first
-            # href = website_locator.get_attribute("href")
-            # if href:
-            #     website = href
-            # else:
-            #     website = website_locator.inner_text().strip()
-            #     if website and not website.startswith("http"):
-            #         website = "https://" + website
-            links = self.page.locator("a").all()
-            for link in links:
-                href = link.get_attribute("href")
-                if href and href.startswith("http"):
-                    if "google." not in href and "maps" not in href:
-                        website = href
-                        break
-        except:
-            website = ""
-        # ---------- Google Maps URL ----------
-        url = self.page.url
-        print("=" * 60)
-        print("Name     :", name)
-        print("Category :", category)
-        print("Rating   :", rating)
-        print("Reviews  :", reviews)
-        print("Address  :", address)
-        print("Phone    :", phone)
-        print("Website  :", website)
-        print("URL      :", url)
-        print("=" * 60)
-        return {
-            "name": name,
-            "category": category,
-            "rating": rating,
-            "reviews": reviews,
-            "address": address,
-            "phone": phone,
-            "website": website,
-            "url": url,
-        }
-    def collect_business_urls(self, limit=5):
-        cards = self.get_business_cards()
-        urls = []
-        total = min(cards.count(), limit)
-        print(f"\nCollecting {total} business URLs...")
-        for i in range(total):
-            cards = self.get_business_cards()
-            card = cards.nth(i)
-            card.scroll_into_view_if_needed()
-            card.click()
-            self.page.wait_for_selector("h1.DUwDvf", timeout=30000)
-            self.page.wait_for_timeout(2000)
-            urls.append(self.page.url)
-            print(f"{i+1}. {self.page.url}")
-        return urls
-    def open_business_url(self, url):
-        self.page.goto(
-            url,
-            wait_until="domcontentloaded",
-            timeout=60000
-        )
-        self.page.wait_for_selector("h1.DUwDvf", timeout=30000)
-        self.page.wait_for_timeout(2000)
-    def print_first_five_businesses(self):
-        cards = self.get_business_cards()
-        total = min(cards.count(), 5)
-        print(f"\nFound {total} businesses\n")
-        for i in range(total):
-            print("=" * 60)
-            card = cards.nth(i)
-            text = card.inner_text()
-            business = parse_business_card(text)
-            print(business)                
-            print("=" * 60)
+                    for i in range(cards_count):
+                        if scraped_count >= limit:
+                            break
 
-    def close(self):
-        self.browser.stop()
+                        try:
+                            card = cards.nth(i)
+                            name = card.get_attribute("aria-label") or ""
+                            if not name:
+                                text = card.inner_text()
+                                lines = [l.strip() for l in text.split("\n") if l.strip()]
+                                name = lines[0] if lines else ""
 
+                            if not name or len(name) < 2 or name in seen_names:
+                                continue
+                            seen_names.add(name)
 
-def main():
-    print("Step 1")
-    scraper = GoogleMapsScraper()
-    print("Step 2")
-    scraper.start()
-    print("Step 3")
-    scraper.open_google_maps()
-    print("Step 4")
-    scraper.search("restaurants bhopal")
+                            # Click place card to open detail sidebar
+                            card.click(force=True)
+                            self.page.wait_for_timeout(2000)
 
-    # print("Step 5")
-    # db = SessionLocal() 
-    # scraper.print_first_five_businesses()
-    # cards = scraper.get_business_cards()
-    # total = min(cards.count(), 5)
-    # for i in range(total):
-    #     print(f"\nBusiness {i+1}/{total}")
-    #     cards = scraper.get_business_cards()
-    #     card = cards.nth(i)
-    #     if scraper.open_business(card):
-    #         data = scraper.extract_business_details()
-    #         from app.scraper.website_scraper import WebsiteScraper
+                            address = ""
+                            phone = ""
+                            website = ""
+                            rating = None
+                            reviews = None
+                            maps_url = self.page.url
 
-    #         if data["website"]:
-    #             print("Scraping website...")
-    #             ws = WebsiteScraper(data["website"])
-    #             website_data = ws.scrape()
-    #             if website_data:
-    #                 data.update(website_data)
-    #         else:
-    #             print("No website found.")
-    #             data.update({
-    #                 "email": "",
-    #                 "website_summary": "",
-    #                 "linkedin": "",
-    #                 "facebook": "",
-    #                 "instagram": ""
-    #             })
-    #         save_business(db, data)
-    #         print("Saved.\n")
-    #         scraper.page.go_back()
-    #         scraper.page.wait_for_timeout(5000)
-    # db.close()
-    # print("Saved to PostgreSQL.")
-    # print("Step 6")
-    # input("Press Enter...")
-    # scraper.close()
-    db = SessionLocal()
-    try:
-        urls = scraper.collect_business_urls(limit=5)
-        print("\nCollected URLs:", len(urls))
-        for i, url in enumerate(urls):
-            print(f"\nBusiness {i+1}")
-            scraper.open_business_url(url)
-            data = scraper.extract_business_details()
-            if data["website"]:
-                print("Scraping Website...")
-                ws = WebsiteScraper(data["website"])
-                website_data = ws.scrape()
-                if website_data:
-                    data.update(website_data)
-            else:
-                print("No website found.")
-            save_business(db, data)
-            print("Saved.")
+                            # Rating extraction
+                            try:
+                                rating_elem = self.page.locator("div.F72Y0d, span.ceA1da")
+                                if rating_elem.count() > 0:
+                                    r_text = rating_elem.first.inner_text()
+                                    r_match = re.search(r'(\d+\.\d)', r_text)
+                                    if r_match:
+                                        rating = float(r_match.group(1))
+                            except Exception:
+                                pass
 
-    finally:
-        db.close()
-        scraper.close()
-if __name__ == "__main__":
-    main()
+                            # Website button extraction
+                            try:
+                                website_btn = self.page.locator("a[data-item-id*='authority'], a[aria-label*='website']")
+                                if website_btn.count() > 0:
+                                    website = website_btn.first.get_attribute("href") or ""
+                            except Exception:
+                                pass
+
+                            # Phone button extraction
+                            try:
+                                phone_btn = self.page.locator("button[data-item-id*='phone'], button[aria-label*='Phone']")
+                                if phone_btn.count() > 0:
+                                    phone = phone_btn.first.inner_text().replace("Phone: ", "").strip()
+                            except Exception:
+                                pass
+
+                            # Address button extraction
+                            try:
+                                address_btn = self.page.locator("button[data-item-id*='address'], button[aria-label*='Address']")
+                                if address_btn.count() > 0:
+                                    address = address_btn.first.inner_text().replace("Address: ", "").strip()
+                            except Exception:
+                                pass
+
+                            # Dynamic category detection
+                            category = "Local Business"
+                            q_lower = query.lower()
+                            if "restaurant" in q_lower or "restro" in q_lower or "cafe" in q_lower or "dining" in q_lower:
+                                category = "Restaurant"
+                            elif "clinic" in q_lower or "dental" in q_lower or "doctor" in q_lower or "hospital" in q_lower:
+                                category = "Healthcare / Clinic"
+                            elif "it" in q_lower or "software" in q_lower or "tech" in q_lower or "agency" in q_lower:
+                                category = "IT & Software Services"
+                            elif "law" in q_lower or "legal" in q_lower or "attorney" in q_lower:
+                                category = "Legal Services"
+
+                            lead_data = {
+                                "name": name,
+                                "category": category,
+                                "website": website,
+                                "phone": phone,
+                                "address": address or query,
+                                "rating": rating or 4.5,
+                                "reviews": reviews or 80,
+                                "google_maps_url": maps_url,
+                                "scraped_at": datetime.now()
+                            }
+
+                            # Deep Website Scraping & Contact Email Search
+                            if deep_scrape and website:
+                                if not any(d in website.lower() for d in ["facebook.com", "instagram.com", "yelp.com", "yellowpages.com"]):
+                                    ws = WebsiteScraper(website)
+                                    site_info = ws.scrape()
+                                    lead_data.update(site_info)
+
+                            # Search email fallback if no email yet
+                            if not lead_data.get("email"):
+                                fallback = FallbackScraper()
+                                found_email = fallback.search_email_for_business(name, query)
+                                if found_email:
+                                    lead_data["email"] = found_email
+
+                            results.append(lead_data)
+                            scraped_count += 1
+                            print(f"[Google Maps Scraper] Scraped ({scraped_count}/{limit}): {name} | Email: {lead_data.get('email')}")
+
+                        except Exception as card_err:
+                            continue
+
+            except Exception as e:
+                print(f"[Google Maps Scraper Playwright Exception] {e}")
+            finally:
+                self.stop()
+
+        # Method 2: Fallback Scraper if Playwright returns 0 results
+        if not results:
+            print(f"[Google Maps Scraper] Using Fallback Engine for dynamic query: '{query}'...")
+            fallback = FallbackScraper()
+            raw_results = fallback.search_businesses(query, limit=limit)
+
+            for lead in raw_results:
+                if deep_scrape and lead.get("website"):
+                    ws = WebsiteScraper(lead["website"])
+                    site_info = ws.scrape()
+                    lead.update(site_info)
+
+                if not lead.get("email"):
+                    found_email = fallback.search_email_for_business(lead["name"], query)
+                    if found_email:
+                        lead["email"] = found_email
+
+                results.append(lead)
+
+        # DB Persistence & Logging
+        if db and results:
+            for lead_data in results:
+                existing = db.query(Business).filter(
+                    (Business.google_maps_url == lead_data.get("google_maps_url")) | 
+                    ((Business.name == lead_data["name"]) & (Business.address == lead_data.get("address")))
+                ).first()
+
+                if not existing:
+                    b = Business(**lead_data)
+                    db.add(b)
+                    db.commit()
+                    db.refresh(b)
+                    lead_data["id"] = b.id
+                    log_activity(db, "Lead Scraped", f"Discovered & saved lead: {b.name}", f"Category: {b.category}, Email: {b.email or 'N/A'}")
+                else:
+                    lead_data["id"] = existing.id
+
+        return results

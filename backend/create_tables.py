@@ -1,8 +1,8 @@
-from app.database.connection import engine
-from app.models.business import Base
+from app.database.connection import engine, Base
+import app.models
 
-print("Creating tables...")
+print("Creating database tables for all models...")
 
 Base.metadata.create_all(bind=engine)
 
-print("Tables created successfully.")
+print("All database tables created successfully.")

@@ -23,10 +23,15 @@ def save_business(db: Session, data: dict):
     linkedin=data.get("linkedin", ""),
     facebook=data.get("facebook", ""),
     instagram=data.get("instagram", ""),
-    google_maps_url=data["url"],
+    industry=data.get("industry", ""),
+    ai_email=data.get("ai_email", ""),
+    email_status=data.get("email_status", "Pending"),
+    email_sent_at=data.get("email_sent_at"),
+    contact_person=data.get("contact_person", ""),
+    google_maps_url=data["google_maps_url"],
 )
     existing = db.query(Business).filter(
-    Business.google_maps_url == data["url"]
+    Business.google_maps_url == data["google_maps_url"]
 ).first()
 
     if existing:
